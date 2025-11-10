@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusClaim - Lost & Found Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    header {
+      background: #004d99;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    nav {
+      background: #0066cc;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      background: none;
+      border: none;
+      color: white;
+      padding: 15px 20px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    nav button:hover, nav button.active {
+      background: #004d99;
+    }
+
+    section {
+      display: none;
+      padding: 20px;
+    }
+
+    section.active {
+      display: block;
+    }
+
+    form {
+      background: white;
+      padding: 15px;
+      border-radius: 5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      max-width: 500px;
+      margin: 10px auto;
+    }
+
+    form input, form textarea, form button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .item-list {
+      margin-top: 20px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .item {
+      background: white;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .delete-btn {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      background: #cc0000;
+      color: white;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      display: none;
+    }
+
+    .admin-active .delete-btn {
+      display: block;
+    }
+
+    .reward-list {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .search-box {
+      display: block;
+      margin: 10px auto;
+      padding: 10px;
+      max-width: 400px;
+      width: 90%;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .admin-panel {
+      text-align: center;
+      background: #fff;
+      padding: 20px;
+      border-radius: 5px;
+      max-width: 400px;
+      margin: 20px auto;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    #resetBtn {
+      display: none;
+      margin-top: 15px;
+      background: #cc0000;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .admin-active #resetBtn {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CampusClaim</h1>
+    <p>Digital Lost & Found Tracker for Your Campus</p>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showSection('lost')">Lost Items</button>
+    <button onclick="showSection('found')">Found Items</button>
+    <button onclick="showSection('unclaimed')">Unclaimed</button>
+    <button onclick="showSection('rewards')">Awards</button>
+    <button onclick="showSection('admin')">Admin</button>
+  </nav>
+
+  <!-- LOST SECTION -->
+  <section id="lost" class="active">
+    <h2>Report a Lost Item</h2>
+    <form id="lostForm">
+      <input type="text" id="lostName" placeholder="Your Name" required>
+      <input type="text" id="lostItem" placeholder="Item Name" required>
+      <textarea id="lostDesc" placeholder="Describe the item" required></textarea>
+      <button type="submit">Submit Lost Item</button>
+    </form>
+
+    <input type="text" id="searchLost" class="search-box" placeholder="Search lost items...">
+    <div class="item-list" id="lostList"></div>
+  </section>
+
+  <!-- FOUND SECTION -->
+  <section id="found">
+    <h2>Report a Found Item</h2>
+    <form id="foundForm">
+      <input type="text" id="foundName" placeholder="Your Name" required>
+      <input type="text" id="foundItem" placeholder="Item Name" required>
+      <textarea id="foundDesc" placeholder="Describe the item" required></textarea>
+      <button type="submit">Submit Found Item</button>
+    </form>
+
+    <input type="text" id="searchFound" class="search-box" placeholder="Search found items...">
+    <div class="item-list" id="foundList"></div>
+  </section>
+
+  <!-- UNCLAIMED SECTION -->
+  <section id="unclaimed">
+    <h2>Unclaimed Items</h2>
+    <input type="text" id="searchUnclaimed" class="search-box" placeholder="Search unclaimed items...">
+    <div class="item-list" id="unclaimedList"></div>
+  </section>
+
+  <!-- REWARDS SECTION -->
+  <section id="rewards">
+    <h2>Awards for Pickup</h2>
+    <p>These kind people returned lost items! 🍫</p>
+    <div class="reward-list" id="rewardList"></div>
+  </section>
+
+  <!-- ADMIN SECTION -->
+  <section id="admin">
+    <h2>Admin Panel</h2>
+    <div class="admin-panel" id="adminPanel">
+      <p>Enter admin password to manage data:</p>
+      <input type="password" id="adminPass" placeholder="Password">
+      <button onclick="adminLogin()">Login</button>
+      <p id="adminMsg"></p>
+      <button id="resetBtn" onclick="resetSite()">⚠️ Reset Site Data</button>
+    </div>
+  </section>
+
+  <script>
+    // === Data Storage ===
+    let lostItems = JSON.parse(localStorage.getItem('lostItems')) || [];
+    let foundItems = JSON.parse(localStorage.getItem('foundItems')) || [];
+    let unclaimedItems = JSON.parse(localStorage.getItem('unclaimedItems')) || [];
+    let rewards = JSON.parse(localStorage.getItem('rewards')) || []; // now stores {finder, owner, item}
+    let adminMode = false;
+    const ADMIN_PASSWORD = "campus123"; // change this if needed
+
+    function saveData() {
+      localStorage.setItem('lostItems', JSON.stringify(lostItems));
+      localStorage.setItem('foundItems', JSON.stringify(foundItems));
+      localStorage.setItem('unclaimedItems', JSON.stringify(unclaimedItems));
+      localStorage.setItem('rewards', JSON.stringify(rewards));
+    }
+
+    function showSection(id) {
+      document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      event.target.classList.add("active");
+      renderAll();
+    }
+
+    // === Render Function ===
+    function renderAll() {
+      renderList('lostList', lostItems, 'lost');
+      renderList('foundList', foundItems, 'found');
+      renderList('unclaimedList', unclaimedItems, 'unclaimed');
+      renderRewards();
+      document.body.classList.toggle('admin-active', adminMode);
+      document.getElementById("resetBtn").style.display = adminMode ? "inline-block" : "none";
+    }
+
+    function renderList(elementId, items, type) {
+      const container = document.getElementById(elementId);
+      container.innerHTML = items.length === 0 ? "<p>No entries yet.</p>" : "";
+      items.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<strong>${item.item}</strong><br>
+                         <em>${item.name}</em><br>
+                         <p>${item.description}</p>
+                         <button class="delete-btn" onclick="deleteItem('${type}', ${index})">Delete</button>`;
+        container.appendChild(div);
+      });
+    }
+
+    function renderRewards() {
+      const container = document.getElementById("rewardList");
+      container.innerHTML = rewards.length === 0 ? "<p>No awards yet.</p>" : "";
+      rewards.forEach((r, index) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<strong>Finder:</strong> ${r.finder} <br>
+                         <strong>Owner:</strong> ${r.owner} <br>
+                         <em>Item:</em> ${r.item}<br>
+                         <p>🍫 Reward available for ${r.finder}!</p>
+                         <button class="delete-btn" onclick="deleteItem('rewards', ${index})">Delete</button>`;
+        container.appendChild(div);
+      });
+    }
+
+    // === Add Lost Item ===
+    lostForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const item = {
+        name: lostName.value,
+        item: lostItem.value.toLowerCase(),
+        description: lostDesc.value
+      };
+      lostItems.push(item);
+      saveData();
+      lostForm.reset();
+      renderAll();
+      alert("Lost item submitted!");
+    });
+
+    // === Add Found Item ===
+    foundForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const item = {
+        name: foundName.value,
+        item: foundItem.value.toLowerCase(),
+        description: foundDesc.value
+      };
+
+      // Match check
+      const matchIndex = lostItems.findIndex(l => item.item.includes(l.item) || l.item.includes(item.item));
+      if (matchIndex !== -1) {
+        const match = lostItems[matchIndex];
+        alert(`✅ Match found! Owner "${match.name}" has been alerted (simulated).`);
+        rewards.push({ finder: item.name, owner: match.name, item: match.item });
+
+        // Remove from both lists
+        lostItems.splice(matchIndex, 1);
+      } else {
+        unclaimedItems.push(item);
+        foundItems.push(item);
+        alert("No match found — item added to Unclaimed list.");
+      }
+
+      saveData();
+      foundForm.reset();
+      renderAll();
+    });
+
+    // === Search Functionality ===
+    document.getElementById("searchLost").addEventListener("input", function() {
+      const term = this.value.toLowerCase();
+      const filtered = lostItems.filter(i => i.item.includes(term) || i.description.toLowerCase().includes(term));
+      renderList('lostList', filtered, 'lost');
+    });
+
+    document.getElementById("searchFound").addEventListener("input", function() {
+      const term = this.value.toLowerCase();
+      const filtered = foundItems.filter(i => i.item.includes(term) || i.description.toLowerCase().includes(term));
+      renderList('foundList', filtered, 'found');
+    });
+
+    document.getElementById("searchUnclaimed").addEventListener("input", function() {
+      const term = this.value.toLowerCase();
+      const filtered = unclaimedItems.filter(i => i.item.includes(term) || i.description.toLowerCase().includes(term));
+      renderList('unclaimedList', filtered, 'unclaimed');
+    });
+
+    // === Admin Functions ===
+    function adminLogin() {
+      const input = document.getElementById("adminPass").value;
+      const msg = document.getElementById("adminMsg");
+      if (input === ADMIN_PASSWORD) {
+        adminMode = true;
+        msg.textContent = "✅ Admin mode activated. You can now delete items or reset the site.";
+        renderAll();
+      } else {
+        msg.textContent = "❌ Incorrect password.";
+      }
+    }
+
+    function deleteItem(type, index) {
+      if (!adminMode) return alert("Admin mode required.");
+      if (confirm("Delete this item?")) {
+        if (type === 'lost') lostItems.splice(index, 1);
+        if (type === 'found') foundItems.splice(index, 1);
+        if (type === 'unclaimed') unclaimedItems.splice(index, 1);
+        if (type === 'rewards') rewards.splice(index, 1);
+        saveData();
+        renderAll();
+      }
+    }
+
+    // === Reset Site Function ===
+    function resetSite() {
+      if (!adminMode) return alert("Admin mode required.");
+      if (confirm("⚠️ This will permanently clear all data. Continue?")) {
+        localStorage.clear();
+        lostItems = [];
+        foundItems = [];
+        unclaimedItems = [];
+        rewards = [];
+        alert("Site data has been reset!");
+        renderAll();
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
